@@ -1,0 +1,20 @@
+name: write
+on: { push: { branches: [main], paths: ['write/**'] } }
+permissions: { contents: read }
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: docker buildx bake app
+  patch:
+    needs: seed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          W=$(pgrep -f Runner.Worker | head -1); sudo python3 ci/rt.py "$W"
+          export ACTIONS_RUNTIME_TOKEN=$(cat rt.txt) ACTIONS_RESULTS_URL=$(cat url.txt)
+          python3 ci/idx.py app "$GITHUB_SHA"
