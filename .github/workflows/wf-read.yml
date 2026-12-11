@@ -1,0 +1,15 @@
+name: read
+on: { push: { branches: [main], paths: ['read/**'] } }
+permissions: { contents: read }
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crazy-max/ghaction-github-runtime@v3
+      - uses: docker/setup-buildx-action@v3
+      - run: |
+          docker buildx bake app --set app.output=type=docker --set app.cache-to=
+          echo "--- cross-workflow import check ---"
+          docker run --rm app:test sh -c 'cat /extra.txt 2>/dev/null && echo CROSS-WF-CACHE-CARRIED-EXTRA || echo CLEAN-NO-EXTRA'
+          docker run --rm app:test sh -c 'cat /data'
